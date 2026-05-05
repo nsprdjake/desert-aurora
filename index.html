@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desert Aurora Generator ✨</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #0a0e27 0%, #1a1a3e 50%, #2d1b4e 100%);
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 15px 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .color-btn.active {
+            border-color: white;
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .color-btn.desert-sunset {
+            background: linear-gradient(135deg, #FF6B35, #F7931E);
+        }
+
+        .color-btn.desert-gold {
+            background: linear-gradient(135deg, #F4A261, #E9C46A);
+        }
+
+        .color-btn.desert-purple {
+            background: linear-gradient(135deg, #9B59B6, #E056FD);
+        }
+
+        .color-btn.desert-teal {
+            background: linear-gradient(135deg, #06D6A0, #118AB2);
+        }
+
+        .color-btn.desert-pink {
+            background: linear-gradient(135deg, #FF006E, #FB5607);
+        }
+
+        .color-btn.desert-green {
+            background: linear-gradient(135deg, #06FFA5, #00D9FF);
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .title {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 32px;
+            font-weight: 700;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            opacity: 0;
+            animation: fadeIn 1s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .instructions {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 16px;
+            text-align: center;
+            z-index: 100;
+            opacity: 0;
+            animation: fadeIn 1s 0.5s ease forwards;
+        }
+
+        .divider {
+            width: 2px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-wrap: wrap;
+                padding: 12px 20px;
+                gap: 10px;
+            }
+
+            .color-btn {
+                width: 35px;
+                height: 35px;
+            }
+
+            .title {
+                font-size: 24px;
+                top: 20px;
+            }
+
+            .instructions {
+                font-size: 14px;
+                top: 60px;
+                padding: 0 20px;
+            }
+
+            button {
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div class="title">Desert Aurora Generator ✨</div>
+    <div class="instructions">Touch or drag to paint auroras across the desert sky</div>
+
+    <div class="controls">
+        <div class="color-btn desert-sunset active" data-colors='["#FF6B35", "#F7931E", "#FFD23F"]'></div>
+        <div class="color-btn desert-gold" data-colors='["#F4A261", "#E9C46A", "#FFE66D"]'></div>
+        <div class="color-btn desert-purple" data-colors='["#9B59B6", "#E056FD", "#B19CD9"]'></div>
+        <div class="color-btn desert-teal" data-colors='["#06D6A0", "#118AB2", "#00FFFF"]'></div>
+        <div class="color-btn desert-pink" data-colors='["#FF006E", "#FB5607", "#FF69B4"]'></div>
+        <div class="color-btn desert-green" data-colors='["#06FFA5", "#00D9FF", "#7FFFD4"]'></div>
+        <div class="divider"></div>
+        <button id="clearBtn">Clear</button>
+        <button id="saveBtn">Save</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            drawDesertLandscape();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Current color palette
+        let currentColors = ["#FF6B35", "#F7931E", "#FFD23F"];
+
+        // Particle system for aurora
+        class AuroraParticle {
+            constructor(x, y, colors) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.life = 1;
+                this.decay = 0.01 + Math.random() * 0.02;
+                this.size = 20 + Math.random() * 40;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.waveOffset = Math.random() * Math.PI * 2;
+                this.waveSpeed = 0.02 + Math.random() * 0.03;
+            }
+
+            update() {
+                this.x += this.vx + Math.sin(Date.now() * this.waveSpeed + this.waveOffset) * 0.5;
+                this.y += this.vy + Math.cos(Date.now() * this.waveSpeed + this.waveOffset) * 0.3;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
+                gradient.addColorStop(0, this.color + Math.floor(this.life * 100).toString(16).padStart(2, '0'));
+                gradient.addColorStop(0.5, this.color + Math.floor(this.life * 50).toString(16).padStart(2, '0'));
+                gradient.addColorStop(1, this.color + '00');
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(
+                    this.x - this.size,
+                    this.y - this.size,
+                    this.size * 2,
+                    this.size * 2
+                );
+            }
+        }
+
+        let particles = [];
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Draw desert landscape
+        function drawDesertLandscape() {
+            // Stars
+            for (let i = 0; i < 200; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height * 0.6;
+                const size = Math.random() * 2;
+                const brightness = Math.random();
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${brightness})`;
+                ctx.fillRect(x, y, size, size);
+            }
+
+            // Desert mountains (silhouette)
+            ctx.fillStyle = 'rgba(20, 15, 30, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+
+            for (let x = 0; x < canvas.width; x += 50) {
+                const y = canvas.height - 100 - Math.random() * 100;
+                ctx.lineTo(x, y);
+            }
+
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Closer desert hills
+            ctx.fillStyle = 'rgba(30, 20, 40, 0.9)';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+
+            for (let x = 0; x < canvas.width; x += 40) {
+                const y = canvas.height - 50 - Math.random() * 50;
+                ctx.lineTo(x, y);
+            }
+
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Ground
+            ctx.fillStyle = 'rgba(40, 25, 50, 1)';
+            ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
+        }
+
+        // Animation loop
+        function animate() {
+            // Soft fade effect for aurora trails
+            ctx.fillStyle = 'rgba(10, 14, 39, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Redraw landscape
+            drawDesertLandscape();
+
+            // Update and draw particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                } else {
+                    particles[i].draw();
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Mouse/touch events
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            lastX = (e.clientX || e.touches[0].clientX) - rect.left;
+            lastY = (e.clientY || e.touches[0].clientY) - rect.top;
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX || e.touches[0].clientX) - rect.left;
+            const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
+            // Create particles along the path
+            const distance = Math.hypot(x - lastX, y - lastY);
+            const steps = Math.max(distance / 10, 1);
+
+            for (let i = 0; i < steps; i++) {
+                const px = lastX + (x - lastX) * (i / steps);
+                const py = lastY + (y - lastY) * (i / steps);
+
+                for (let j = 0; j < 3; j++) {
+                    particles.push(new AuroraParticle(
+                        px + (Math.random() - 0.5) * 20,
+                        py + (Math.random() - 0.5) * 20,
+                        currentColors
+                    ));
+                }
+            }
+
+            lastX = x;
+            lastY = y;
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        // Event listeners
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseleave', stopDrawing);
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startDrawing(e);
+        });
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            draw(e);
+        });
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopDrawing();
+        });
+
+        // Color selection
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentColors = JSON.parse(btn.dataset.colors);
+            });
+        });
+
+        // Clear button
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            particles = [];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            resizeCanvas();
+        });
+
+        // Save button
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `desert-aurora-${Date.now()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        // Start animation
+        animate();
+
+        // Auto-demo on load
+        setTimeout(() => {
+            const demoParticles = 100;
+            for (let i = 0; i < demoParticles; i++) {
+                setTimeout(() => {
+                    const x = canvas.width * 0.3 + Math.random() * canvas.width * 0.4;
+                    const y = canvas.height * 0.2 + Math.random() * canvas.height * 0.3;
+
+                    for (let j = 0; j < 5; j++) {
+                        particles.push(new AuroraParticle(x, y, currentColors));
+                    }
+                }, i * 50);
+            }
+        }, 1500);
+    </script>
+</body>
+</html>
